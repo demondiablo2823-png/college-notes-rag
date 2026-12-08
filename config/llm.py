@@ -4,11 +4,11 @@ from langchain_openai import ChatOpenAI
 from config.settings import get_api_key
 
 
-def get_llm(provider: str, model_name: str, api_key: str | None = None, temperature: float = 0.2):
-    provider_key = provider.lower().strip()
-    resolved_key = get_api_key(provider_key, override=api_key)
-    if provider_key == "groq":
-        return ChatGroq(api_key=resolved_key, model=model_name, temperature=temperature)
-    if provider_key == "openai":
-        return ChatOpenAI(api_key=resolved_key, model=model_name, temperature=temperature)
+def get_llm(provider, model_name, api_key=None, temperature=0.2):
+    name = provider.lower().strip()
+    key = get_api_key(name, override=api_key)
+    if name == "groq":
+        return ChatGroq(api_key=key, model=model_name, temperature=temperature)
+    if name == "openai":
+        return ChatOpenAI(api_key=key, model=model_name, temperature=temperature)
     raise ValueError(f"Unsupported provider: {provider}")

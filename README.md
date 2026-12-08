@@ -1,41 +1,24 @@
 # College Notes RAG
 
-A lightweight study assistant for lecture PDFs and PowerPoint slides using ChromaDB, Hybrid Search (HuggingFace embeddings + BM25), and Streamlit.
-
-[![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-App-ff4b4b.svg)](https://streamlit.io/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/demondiablo2823-png/college-notes-rag/blob/main/LICENSE)
+A study assistant for lecture PDFs and PowerPoint slides using ChromaDB, hybrid search (HuggingFace embeddings + BM25), and Streamlit.
 
 ## Features
 
-- Upload multiple `.pdf` and `.pptx` files stored persistently in [ChromaDB](https://www.trychroma.com/)
-- Hybrid retrieval combining dense embeddings (`sentence-transformers/all-MiniLM-L6-v2`) and sparse `BM25` via Reciprocal Rank Fusion
-- Grounded answers with page and slide citations: `[filename.pdf, p. X]` and `[slides.pptx, slide X]`
+- Multi-file upload for `.pdf` and `.pptx` notes stored locally in [ChromaDB](https://www.trychroma.com/)
+- Hybrid search combining `sentence-transformers/all-MiniLM-L6-v2` and `BM25` via Reciprocal Rank Fusion
+- Grounded responses with inline page and slide citations (`[filename.pdf, p. X]` and `[slides.pptx, slide X]`)
 - Three study modes: Q&A with chat history, Flashcards, and Practice Quiz
-- API-key support for Groq and OpenAI via `.env` or sidebar input
-- Retrieval benchmark script (`eval.py`) for Recall@k, Precision@k, and MRR
+- Groq and OpenAI support via `.env` or sidebar key input
+- Retrieval benchmark (`eval.py`) for Recall@k, Precision@k, and MRR
 
-## Project Structure
+## Structure
 
-```text
-college-notes-rag/
-├── app.py                  # Streamlit interface
-├── eval.py                 # Retrieval benchmark (Dense vs Sparse vs Hybrid)
-├── chain/
-│   └── qa_chain.py         # Retrieval + LLM prompt execution
-├── config/
-│   ├── llm.py              # Groq and OpenAI client setup
-│   ├── prompt.py           # Q&A, Flashcards, and Quiz prompts
-│   ├── settings.py         # Environment and model configuration
-│   └── vectordb.py         # ChromaDB collection helpers
-├── ingestion/
-│   └── ingest.py           # PDF and PPTX loader + chunking
-├── retrieval/
-│   └── hybrid.py           # Dense + BM25 Reciprocal Rank Fusion
-├── .env.example
-├── requirements.txt
-└── LICENSE
-```
+- `app.py`: Streamlit interface
+- `eval.py`: Retrieval benchmark script (Dense vs Sparse vs Hybrid)
+- `chain/qa_chain.py`: Retrieval and prompt execution
+- `config/`: Environment settings, LLM client, ChromaDB wrapper, and prompts
+- `ingestion/ingest.py`: PDF and PPTX text extraction and chunking
+- `retrieval/hybrid.py`: Dense + BM25 hybrid retriever
 
 ## Setup
 
@@ -48,7 +31,7 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Add your `GROQ_API_KEY` or `OPENAI_API_KEY` in `.env` (or paste it directly in the app sidebar).
+Add `GROQ_API_KEY` or `OPENAI_API_KEY` to `.env`, or paste it in the sidebar.
 
 ## Run
 
@@ -56,9 +39,9 @@ Add your `GROQ_API_KEY` or `OPENAI_API_KEY` in `.env` (or paste it directly in t
 streamlit run app.py
 ```
 
-## Retrieval Benchmark
+## Benchmark
 
-Create a JSON file with `[ {"question": "...", "expected_source": "notes.pdf", "expected_page": 2} ]` and run:
+Provide a JSON dataset of `{ "question": "...", "expected_source": "notes.pdf", "expected_page": 2 }` entries:
 
 ```bash
 python eval.py --dataset eval_dataset.json --k 5

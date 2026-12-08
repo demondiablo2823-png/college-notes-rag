@@ -1,5 +1,5 @@
 from pathlib import Path
-from langchain_community.document_loaders import PyMuPDFLoader
+import pymupdf
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from pptx import Presentation
@@ -8,86 +8,63 @@ CHUNK_SIZE = 800
 CHUNK_OVERLAP = 100
 
 
-def _load_pdf(path: Path, display_name: str) -> list[Document]:
-    raw_docs = PyMuPDFLoader(str(path)).load()
-    docs: list[Document] = []
-    for doc in raw_docs:
-        page_idx = int(doc.metadata.get("page", 0))
-        page_num = page_idx + 1
-        text = (doc.page_content or "").strip()
-        if not text:
-            continue
-        docs.append(
-            Document(
-                page_content=text,
-                metadata={
-                    "source": display_name,
-                    "doc_type": "pdf",
-                    "page": page_idx,
-                    "page_label": str(page_num),
-                    "unit": "p.",
-                    "citation": f"[{display_name}, p. {page_num}]",
-                },
-            )
-        )
+def _make_doc(text, source, page_num, unit):
+    return Document(
+        page_content=text,
+        metadata={
+            "source": source,
+            "page": page_num - 1,
+            "page_label": str(page_num),
+            "unit": unit,
+            "citation": f"[{source}, {unit} {page_num}]",
+        },
+    )
+
+
+def _load_pdf(path, display_name):
+    docs = []
+    with pymupdf.open(path) as pdf:
+        for idx, page in enumerate(pdf, start=1):
+            text = page.get_text().strip()
+            if text:
+                docs.append(_make_doc(text, display_name, idx, "p."))
     return docs
 
 
-def _load_pptx(path: Path, display_name: str) -> list[Document]:
+def _load_pptx(path, display_name):
     prs = Presentation(str(path))
-    docs: list[Document] = []
+    docs = []
     for idx, slide in enumerate(prs.slides, start=1):
-        parts: list[str] = []
+        parts = []
         for shape in slide.shapes:
             if shape.has_text_frame:
-                txt = "\n".join(p.text.strip() for p in shape.text_frame.paragraphs if p.text.strip())
-                if txt:
-                    parts.append(txt)
+                lines = [p.text.strip() for p in shape.text_frame.paragraphs if p.text.strip()]
+                if lines:
+                    parts.append("\n".join(lines))
         if slide.has_notes_slide and slide.notes_slide.notes_text_frame:
             notes = slide.notes_slide.notes_text_frame.text.strip()
             if notes:
                 parts.append(f"Speaker Notes: {notes}")
         content = "\n".join(parts).strip()
-        if not content:
-            continue
-        docs.append(
-            Document(
-                page_content=content,
-                metadata={
-                    "source": display_name,
-                    "doc_type": "pptx",
-                    "page": idx - 1,
-                    "page_label": str(idx),
-                    "unit": "slide",
-                    "citation": f"[{display_name}, slide {idx}]",
-                },
-            )
-        )
+        if content:
+            docs.append(_make_doc(content, display_name, idx, "slide"))
     return docs
 
 
-def load_and_split(
-    file_path: str | Path,
-    display_name: str | None = None,
-    chunk_size: int = CHUNK_SIZE,
-    chunk_overlap: int = CHUNK_OVERLAP,
-) -> list[Document]:
+def load_and_split(file_path, display_name=None, chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP):
     path = Path(file_path)
     name = display_name or path.name
-    suffix = path.suffix.lower()
+    ext = path.suffix.lower()
 
-    if suffix == ".pdf":
+    if ext == ".pdf":
         raw_docs = _load_pdf(path, name)
-    elif suffix == ".pptx":
+    elif ext == ".pptx":
         raw_docs = _load_pptx(path, name)
     else:
-        raise ValueError(f"Unsupported file type '{suffix}'. Upload .pdf or .pptx files.")
+        raise ValueError(f"Unsupported file type '{ext}'. Upload .pdf or .pptx files.")
 
     if not raw_docs:
         return []
 
-    splitter = RecursiveCharacterTextSplitter(
-        chunk_size=chunk_size,
-        chunk_overlap=chunk_overlap,
-    )
+    splitter = RecursiveCharacterTextSplitter(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
     return splitter.split_documents(raw_docs)

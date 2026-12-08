@@ -7,14 +7,14 @@ from config.settings import CHROMA_DIR, COLLECTION_NAME, HF_EMBEDDING_MODEL
 
 
 @lru_cache(maxsize=1)
-def get_embeddings() -> HuggingFaceEmbeddings:
+def get_embeddings():
     return HuggingFaceEmbeddings(
         model_name=HF_EMBEDDING_MODEL,
         encode_kwargs={"normalize_embeddings": True},
     )
 
 
-def get_vectorstore(persist_dir: str = CHROMA_DIR) -> Chroma:
+def get_vectorstore(persist_dir=CHROMA_DIR):
     return Chroma(
         collection_name=COLLECTION_NAME,
         embedding_function=get_embeddings(),
@@ -22,51 +22,45 @@ def get_vectorstore(persist_dir: str = CHROMA_DIR) -> Chroma:
     )
 
 
-def add_documents(docs: list[Document], persist_dir: str = CHROMA_DIR) -> int:
+def add_documents(docs, persist_dir=CHROMA_DIR):
     if not docs:
         return 0
-    vs = get_vectorstore(persist_dir=persist_dir)
-    sources = {d.metadata.get("source") for d in docs if d.metadata.get("source")}
-    for src in sources:
-        vs._collection.delete(where={"source": src})
+    vs = get_vectorstore(persist_dir)
+    for src in {d.metadata["source"] for d in docs if "source" in d.metadata}:
+        vs.delete(where={"source": src})
     vs.add_documents(docs)
     return len(docs)
 
 
-def list_indexed_sources(persist_dir: str = CHROMA_DIR) -> list[dict[str, object]]:
-    vs = get_vectorstore(persist_dir=persist_dir)
-    raw = vs._collection.get(include=["metadatas"])
-    counts: dict[str, dict[str, object]] = {}
+def list_indexed_sources(persist_dir=CHROMA_DIR):
+    vs = get_vectorstore(persist_dir)
+    raw = vs.get(include=["metadatas"])
+    counts = {}
     for meta in raw.get("metadatas") or []:
         if not meta:
             continue
-        src = str(meta.get("source", "unknown"))
-        entry = counts.setdefault(
-            src,
-            {"source": src, "chunks": 0, "doc_type": meta.get("doc_type", "pdf")},
-        )
-        entry["chunks"] = int(entry["chunks"]) + 1
-    return sorted(counts.values(), key=lambda x: str(x["source"]).lower())
+        src = meta.get("source", "unknown")
+        counts[src] = counts.get(src, 0) + 1
+    return [{"source": s, "chunks": counts[s]} for s in sorted(counts, key=str.lower)]
 
 
-def load_all_documents(source_filter: str | None = None, persist_dir: str = CHROMA_DIR) -> list[Document]:
-    vs = get_vectorstore(persist_dir=persist_dir)
+def load_all_documents(source_filter=None, persist_dir=CHROMA_DIR):
+    vs = get_vectorstore(persist_dir)
     where = {"source": source_filter} if source_filter and source_filter != "All Notes" else None
-    raw = vs._collection.get(where=where, include=["documents", "metadatas"])
-    docs = []
-    for text, meta in zip(raw.get("documents") or [], raw.get("metadatas") or []):
-        if text:
-            docs.append(Document(page_content=text, metadata=meta or {}))
-    return docs
+    raw = vs.get(where=where, include=["documents", "metadatas"])
+    return [
+        Document(page_content=text, metadata=meta or {})
+        for text, meta in zip(raw.get("documents") or [], raw.get("metadatas") or [])
+        if text
+    ]
 
 
-def delete_source(source_name: str, persist_dir: str = CHROMA_DIR) -> None:
-    vs = get_vectorstore(persist_dir=persist_dir)
-    vs._collection.delete(where={"source": source_name})
+def delete_source(source_name, persist_dir=CHROMA_DIR):
+    get_vectorstore(persist_dir).delete(where={"source": source_name})
 
 
-def clear_collection(persist_dir: str = CHROMA_DIR) -> None:
-    vs = get_vectorstore(persist_dir=persist_dir)
-    ids = (vs._collection.get() or {}).get("ids") or []
+def clear_collection(persist_dir=CHROMA_DIR):
+    vs = get_vectorstore(persist_dir)
+    ids = vs.get().get("ids") or []
     if ids:
-        vs._collection.delete(ids=ids)
+        vs.delete(ids=ids)
