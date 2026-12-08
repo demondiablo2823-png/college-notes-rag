@@ -10,7 +10,7 @@ A lightweight study assistant for lecture PDFs and PowerPoint slides using Chrom
 
 - Upload multiple `.pdf` and `.pptx` files stored persistently in [ChromaDB](https://www.trychroma.com/)
 - Hybrid retrieval combining dense embeddings (`sentence-transformers/all-MiniLM-L6-v2`) and sparse `BM25` via Reciprocal Rank Fusion
-- Grounded answers with page and slide citations: `(filename.pdf, Page X)` and `(slides.pptx, Slide X)`
+- Grounded answers with page and slide citations: `[filename.pdf, p. X]` and `[slides.pptx, slide X]`
 - Three study modes: Q&A with chat history, Flashcards, and Practice Quiz
 - API-key support for Groq and OpenAI via `.env` or sidebar input
 - Retrieval benchmark script (`eval.py`) for Recall@k, Precision@k, and MRR

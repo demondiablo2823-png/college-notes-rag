@@ -12,8 +12,8 @@ def format_context(docs: list[Document]) -> str:
     blocks = []
     for idx, doc in enumerate(docs, start=1):
         citation = doc.metadata.get("citation") or (
-            f"({doc.metadata.get('source', 'unknown')}, "
-            f"{doc.metadata.get('unit', 'Page')} {doc.metadata.get('page_label', '?')})"
+            f"[{doc.metadata.get('source', 'unknown')}, "
+            f"{doc.metadata.get('unit', 'p.')} {doc.metadata.get('page_label', '?')}]"
         )
         blocks.append(f"Snippet {idx} {citation}:\n{doc.page_content}")
     return "\n\n---\n\n".join(blocks)

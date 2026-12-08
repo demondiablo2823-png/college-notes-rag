@@ -25,8 +25,8 @@ def _load_pdf(path: Path, display_name: str) -> list[Document]:
                     "doc_type": "pdf",
                     "page": page_idx,
                     "page_label": str(page_num),
-                    "unit": "Page",
-                    "citation": f"({display_name}, Page {page_num})",
+                    "unit": "p.",
+                    "citation": f"[{display_name}, p. {page_num}]",
                 },
             )
         )
@@ -58,8 +58,8 @@ def _load_pptx(path: Path, display_name: str) -> list[Document]:
                     "doc_type": "pptx",
                     "page": idx - 1,
                     "page_label": str(idx),
-                    "unit": "Slide",
-                    "citation": f"({display_name}, Slide {idx})",
+                    "unit": "slide",
+                    "citation": f"[{display_name}, slide {idx}]",
                 },
             )
         )

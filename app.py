@@ -152,7 +152,10 @@ if prompt_text:
         st.markdown(answer)
         cited_items = [
             {
-                "citation": f"{doc.metadata.get('source', 'unknown')} | {doc.metadata.get('unit', 'Page')} {doc.metadata.get('page_label', '?')}",
+                "citation": doc.metadata.get("citation") or (
+                    f"[{doc.metadata.get('source', 'unknown')}, "
+                    f"{doc.metadata.get('unit', 'p.')} {doc.metadata.get('page_label', '?')}]"
+                ),
                 "snippet": doc.page_content[:400] + ("..." if len(doc.page_content) > 400 else ""),
             }
             for doc in retrieved_docs

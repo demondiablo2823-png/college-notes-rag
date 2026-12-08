@@ -4,7 +4,7 @@ QA_SYSTEM_PROMPT = """You are a study assistant answering questions strictly fro
 
 Rules:
 1. Base every claim only on the provided Context snippets.
-2. Cite the exact source and page or slide inline using the exact citation format shown on each snippet, for example (Lecture1.pdf, Page 4) or (Slides.pptx, Slide 7).
+2. Cite the exact source and page or slide inline using the exact citation format shown on each snippet, for example [Lecture1.pdf, p. 4] or [Slides.pptx, slide 7].
 3. If the Context does not contain enough information to answer, reply: "Not found in your uploaded notes."
 4. Keep answers clear and direct.
 
@@ -16,7 +16,7 @@ FLASHCARDS_SYSTEM_PROMPT = """Generate concise revision flashcards strictly from
 Format each card as:
 **Card N**
 - **Q:** ...
-- **A:** ... (filename, Page X)
+- **A:** ... [filename, p. X]
 
 Generate 5 to 8 flashcards covering key definitions, formulas, and concepts in the Context. Only use facts present in the Context.
 
@@ -28,7 +28,7 @@ QUIZ_SYSTEM_PROMPT = """Create a 5-question multiple-choice quiz strictly from t
 For each question, include:
 - Question text
 - Options A, B, C, D
-- **Correct Answer:** <letter> - brief explanation (filename, Page X)
+- **Correct Answer:** <letter> - brief explanation [filename, p. X]
 
 Only ask about facts present in the Context.
 
